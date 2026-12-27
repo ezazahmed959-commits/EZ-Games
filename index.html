@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EZ Games</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #0d1020;
+  color: white;
+  text-align: center;
+}
+
+header {
+  padding: 28px 15px;
+  background: linear-gradient(120deg, #7025e8, #0077cc);
+}
+
+h1 { margin: 0; }
+
+#search {
+  width: 90%;
+  max-width: 400px;
+  padding: 14px;
+  margin: 20px auto;
+  border: 1px solid #8055ff;
+  border-radius: 25px;
+  background: #20243b;
+  color: white;
+  font-size: 16px;
+}
+
+.games {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 14px;
+  padding: 16px;
+  max-width: 800px;
+  margin: auto;
+}
+
+.card {
+  background: #1c2038;
+  border: 1px solid #8055ff;
+  border-radius: 18px;
+  padding: 20px 10px;
+}
+
+.emoji { font-size: 48px; }
+
+button {
+  background: linear-gradient(120deg, #7934e8, #006ed1);
+  color: white;
+  border: none;
+  border-radius: 10px;
+  padding: 12px 18px;
+  margin: 4px;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+#gameArea {
+  margin: 16px;
+  padding: 16px;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  max-width: 260px;
+  margin: auto;
+}
+
+.cell {
+  aspect-ratio: 1;
+  margin: 0;
+  font-size: 30px;
+}
+
+footer {
+  color: #aaa;
+  padding: 20px;
+}
+</style>
+</head>
+
+<body>
+<header>
+  <h1>🎮 ez games X</h1>
+  <p>Play Games Online</p>
+</header>
+
+<input id="search" placeholder="Search games...">
+
+<h2>🔥 Available Games</h2>
+
+<div class="games">
+  <div class="card" data-name="Tic Tac Toe">
+    <div class="emoji">❌</div>
+    <h3>Tic Tac Toe</h3>
+    <button onclick="startGame(1)">Play Now</button>
+  </div>
+
+  <div class="card" data-name="Rock Paper Scissors">
+    <div class="emoji">✊</div>
+    <h3>Rock Paper Scissors</h3>
+    <button onclick="startGame(2)">Play Now</button>
+  </div>
+
+  <div class="card" data-name="Number Guess">
+    <div class="emoji">🔢</div>
+    <h3>Number Guess</h3>
+    <button onclick="startGame(3)">Play Now</button>
+  </div>
+</div>
+
+<section id="gameArea" hidden></section>
+
+<footer>© ez games X</footer>
+
+<script>
+const area = document.getElementById("gameArea");
+let board = [];
+let turn = "X";
+let finished = false;
+let secret = 0;
+
+document.getElementById("search").oninput = function() {
+  const q = this.value.toLowerCase();
+  document.querySelectorAll(".card").forEach(card => {
+    card.hidden = !card.dataset.name.toLowerCase().includes(q);
+    card.style.display = card.hidden ? "none" : "";
+  });
+};
+
+function startGame(id) {
+  area.hidden = false;
+
+  if (id === 1) {
+    board = Array(9).fill("");
+    turn = "X";
+    finished = false;
+    drawBoard("Turn: X");
+  }
+
+  if (id === 2) {
+    area.innerHTML = `
+      <h2>Rock Paper Scissors</h2>
+      <button onclick="rps('Rock')">✊ Rock</button>
+      <button onclick="rps('Paper')">✋ Paper</button>
+      <button onclick="rps('Scissors')">✌️ Scissors</button>
+      <p id="result"></p>
+    `;
+  }
+
+  if (id === 3) {
+    secret = Math.floor(Math.random() * 10) + 1;
+    area.innerHTML = `
+      <h2>Number Guess</h2>
+      <p>Guess a number from 1 to 10.</p>
+      <input id="guess" type="number" min="1" max="10">
+      <button onclick="checkGuess()">Guess</button>
+      <p id="result"></p>
+      <button onclick="startGame(3)">Restart</button>
+    `;
+  }
+
+  area.scrollIntoView({behavior: "smooth"});
+}
+
+function drawBoard(message) {
+  area.innerHTML = `
+    <h2>Tic Tac Toe</h2>
+    <p>${message}</p>
+    <div class="board">
+      ${board.map((v, i) =>
+        `<button class="cell" onclick="move(${i})">${v}</button>`
+      ).join("")}
+    </div>
+    <p>Two players take turns.</p>
+    <button onclick="startGame(1)">Restart</button>
+  `;
+}
+
+function move(i) {
+  if (board[i] || finished) return;
+  board[i] = turn;
+
+  const wins = [
+    [0,1,2], [3,4,5], [6,7,8],
+    [0,3,6], [1,4,7], [2,5,8],
+    [0,4,8], [2,4,6]
+  ];
+
+  if (wins.some(line => line.every(n => board[n] === turn))) {
+    finished = true;
+    drawBoard(turn + " wins!");
+  } else if (board.every(v => v !== "")) {
+    finished = true;
+    drawBoard("Draw!");
+  } else {
+    turn = turn === "X" ? "O" : "X";
+    drawBoard("Turn: " + turn);
+  }
+}
+
+function rps(player) {
+  const choices = ["Rock", "Paper", "Scissors"];
+  const computer = choices[Math.floor(Math.random() * 3)];
+  let result;
+
+  if (player === computer) {
+    result = "Draw!";
+  } else if (
+    (player === "Rock" && computer === "Scissors") ||
+    (player === "Paper" && computer === "Rock") ||
+    (player === "Scissors" && computer === "Paper")
+  ) {
+    result = "You win!";
+  } else {
+    result = "Computer wins!";
+  }
+
+  document.getElementById("result").textContent =
+    "Computer: " + computer + " | " + result;
+}
+
+function checkGuess() {
+  const n = Number(document.getElementById("guess").value);
+  const result = document.getElementById("result");
+
+  if (!Number.isInteger(n) || n < 1 || n > 10) {
+    result.textContent = "Enter a number from 1 to 10.";
+  } else if (n === secret) {
+    result.textContent = "🎉 Correct! You win!";
+  } else if (n < secret) {
+    result.textContent = "Try a bigger number!";
+  } else {
+    result.textContent = "Try a smaller number!";
+  }
+}
+</script>
+</body>
+</html>
